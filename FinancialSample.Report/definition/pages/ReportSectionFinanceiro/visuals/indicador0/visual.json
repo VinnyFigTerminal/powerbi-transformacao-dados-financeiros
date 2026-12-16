@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "indicador0",
+  "position": {
+    "x": 24,
+    "y": 120,
+    "z": 0,
+    "width": 400,
+    "height": 124,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "F_Vendas"
+                    }
+                  },
+                  "Property": "Vendas líquidas"
+                }
+              },
+              "queryRef": "F_Vendas.Vendas líquidas",
+              "nativeQueryRef": "Vendas líquidas",
+              "active": true
+            }
+          ]
+        }
+      }
+    }
+  }
+}

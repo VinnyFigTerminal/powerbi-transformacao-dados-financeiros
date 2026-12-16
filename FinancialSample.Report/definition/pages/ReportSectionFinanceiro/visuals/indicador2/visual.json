@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "indicador2",
+  "position": {
+    "x": 856,
+    "y": 120,
+    "z": 0,
+    "width": 400,
+    "height": 124,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "F_Vendas"
+                    }
+                  },
+                  "Property": "Unidades vendidas"
+                }
+              },
+              "queryRef": "F_Vendas.Unidades vendidas",
+              "nativeQueryRef": "Unidades vendidas",
+              "active": true
+            }
+          ]
+        }
+      }
+    }
+  }
+}

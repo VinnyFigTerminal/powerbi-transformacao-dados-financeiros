@@ -1,0 +1,515 @@
+{
+  "name": "FinancialSample",
+  "compatibilityLevel": 1600,
+  "model": {
+    "culture": "pt-BR",
+    "sourceQueryCulture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "expressions": [
+      {
+        "name": "Financials_origem",
+        "kind": "m",
+        "expression": [
+          "let",
+          "    Arquivo = Excel.Workbook(Web.Contents(\"https://download.microsoft.com/download/1/4/E/14EDED28-6C58-4055-A65C-23B4DA81C4DE/Financial%20Sample.xlsx\"), null, true),",
+          "    Financeiro = Arquivo{[Item=\"financials\", Kind=\"Table\"]}[Data],",
+          "    Cabecalhos = Table.TransformColumnNames(Financeiro, Text.Trim),",
+          "    Textos = Table.TransformColumns(Cabecalhos, {{\"Segment\", Text.Trim}, {\"Country\", Text.Trim}, {\"Product\", Text.Trim}, {\"Discount Band\", Text.Trim}}),",
+          "    Tipos = Table.TransformColumnTypes(Textos, {",
+          "        {\"Segment\", type text}, {\"Country\", type text}, {\"Product\", type text},",
+          "        {\"Discount Band\", type text}, {\"Units Sold\", type number},",
+          "        {\"Manufacturing Price\", Currency.Type}, {\"Sale Price\", Currency.Type},",
+          "        {\"Gross Sales\", Currency.Type}, {\"Discounts\", Currency.Type},",
+          "        {\"Sales\", Currency.Type}, {\"COGS\", Currency.Type}, {\"Profit\", Currency.Type},",
+          "        {\"Date\", type date}, {\"Month Number\", Int64.Type}, {\"Month Name\", type text},",
+          "        {\"Year\", Int64.Type}}, \"en-US\")",
+          "in",
+          "    Tipos"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "name": "D_Produtos",
+        "columns": [
+          {
+            "name": "ProdutoID",
+            "dataType": "int64",
+            "sourceColumn": "ProdutoID",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Produto",
+            "dataType": "string",
+            "sourceColumn": "Produto",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Média de unidades",
+            "dataType": "double",
+            "sourceColumn": "Média de unidades",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Média de vendas",
+            "dataType": "decimal",
+            "sourceColumn": "Média de vendas",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Mediana de vendas",
+            "dataType": "decimal",
+            "sourceColumn": "Mediana de vendas",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Maior venda",
+            "dataType": "decimal",
+            "sourceColumn": "Maior venda",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Menor venda",
+            "dataType": "decimal",
+            "sourceColumn": "Menor venda",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "D_Produtos",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Agrupados = Table.Group(Financials_origem, {\"Product\"}, {",
+                "        {\"Média de unidades\", each List.Average([Units Sold]), type number},",
+                "        {\"Média de vendas\", each List.Average([Sales]), Currency.Type},",
+                "        {\"Mediana de vendas\", each List.Median([Sales]), Currency.Type},",
+                "        {\"Maior venda\", each List.Max([Sales]), Currency.Type},",
+                "        {\"Menor venda\", each List.Min([Sales]), Currency.Type}}),",
+                "    Ordenados = Table.Sort(Agrupados, {{\"Product\", Order.Ascending}}),",
+                "    Chaves = Table.AddIndexColumn(Ordenados, \"ProdutoID\", 1, 1, Int64.Type),",
+                "    Rotulos = Table.RenameColumns(Chaves, {{\"Product\", \"Produto\"}})",
+                "in",
+                "    Rotulos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "D_Produtos_Detalhes",
+        "columns": [
+          {
+            "name": "PerfilID",
+            "dataType": "int64",
+            "sourceColumn": "PerfilID",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Product",
+            "dataType": "string",
+            "sourceColumn": "Product",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Discount Band",
+            "dataType": "string",
+            "sourceColumn": "Discount Band",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Sale Price",
+            "dataType": "decimal",
+            "sourceColumn": "Sale Price",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Units Sold",
+            "dataType": "double",
+            "sourceColumn": "Units Sold",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Manufacturing Price",
+            "dataType": "decimal",
+            "sourceColumn": "Manufacturing Price",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "D_Produtos_Detalhes",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Atributos = Table.SelectColumns(Financials_origem, {\"Product\", \"Discount Band\", \"Sale Price\", \"Units Sold\", \"Manufacturing Price\"}),",
+                "    Combinacoes = Table.Distinct(Atributos),",
+                "    Ordenadas = Table.Sort(Combinacoes, {{\"Product\", Order.Ascending}, {\"Discount Band\", Order.Ascending}, {\"Sale Price\", Order.Ascending}, {\"Units Sold\", Order.Ascending}, {\"Manufacturing Price\", Order.Ascending}}),",
+                "    Chaves = Table.AddIndexColumn(Ordenadas, \"PerfilID\", 1, 1, Int64.Type)",
+                "in",
+                "    Chaves"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "D_Descontos",
+        "columns": [
+          {
+            "name": "DescontoID",
+            "dataType": "int64",
+            "sourceColumn": "DescontoID",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Discount Band",
+            "dataType": "string",
+            "sourceColumn": "Discount Band",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Discounts",
+            "dataType": "decimal",
+            "sourceColumn": "Discounts",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "D_Descontos",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Atributos = Table.SelectColumns(Financials_origem, {\"Discount Band\", \"Discounts\"}),",
+                "    Combinacoes = Table.Distinct(Atributos),",
+                "    Ordenadas = Table.Sort(Combinacoes, {{\"Discount Band\", Order.Ascending}, {\"Discounts\", Order.Ascending}}),",
+                "    Chaves = Table.AddIndexColumn(Ordenadas, \"DescontoID\", 1, 1, Int64.Type)",
+                "in",
+                "    Chaves"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "D_Detalhes",
+        "columns": [
+          {
+            "name": "DetalheID",
+            "dataType": "int64",
+            "sourceColumn": "DetalheID",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Country",
+            "dataType": "string",
+            "sourceColumn": "Country",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Segment",
+            "dataType": "string",
+            "sourceColumn": "Segment",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "D_Detalhes",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Atributos = Table.SelectColumns(Financials_origem, {\"Country\", \"Segment\"}),",
+                "    Combinacoes = Table.Distinct(Atributos),",
+                "    Ordenadas = Table.Sort(Combinacoes, {{\"Country\", Order.Ascending}, {\"Segment\", Order.Ascending}}),",
+                "    Chaves = Table.AddIndexColumn(Ordenadas, \"DetalheID\", 1, 1, Int64.Type)",
+                "in",
+                "    Chaves"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "F_Vendas",
+        "columns": [
+          {
+            "name": "VendaID",
+            "dataType": "int64",
+            "sourceColumn": "VendaID",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "ProdutoID",
+            "dataType": "int64",
+            "sourceColumn": "ProdutoID",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "PerfilID",
+            "dataType": "int64",
+            "sourceColumn": "PerfilID",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "DescontoID",
+            "dataType": "int64",
+            "sourceColumn": "DescontoID",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "DetalheID",
+            "dataType": "int64",
+            "sourceColumn": "DetalheID",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Data",
+            "dataType": "dateTime",
+            "sourceColumn": "Data",
+            "summarizeBy": "none",
+            "formatString": "Short Date",
+            "isHidden": true
+          },
+          {
+            "name": "Units Sold",
+            "dataType": "double",
+            "sourceColumn": "Units Sold",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Sale Price",
+            "dataType": "decimal",
+            "sourceColumn": "Sale Price",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Gross Sales",
+            "dataType": "decimal",
+            "sourceColumn": "Gross Sales",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Discounts",
+            "dataType": "decimal",
+            "sourceColumn": "Discounts",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Sales",
+            "dataType": "decimal",
+            "sourceColumn": "Sales",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "COGS",
+            "dataType": "decimal",
+            "sourceColumn": "COGS",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Profit",
+            "dataType": "decimal",
+            "sourceColumn": "Profit",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "F_Vendas",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Linhas = Table.AddIndexColumn(Financials_origem, \"VendaID\", 1, 1, Int64.Type),",
+                "    Produtos = Table.NestedJoin(Linhas, {\"Product\"}, D_Produtos, {\"Produto\"}, \"ProdutoDim\", JoinKind.LeftOuter),",
+                "    ProdutoID = Table.ExpandTableColumn(Produtos, \"ProdutoDim\", {\"ProdutoID\"}),",
+                "    Perfis = Table.NestedJoin(ProdutoID, {\"Product\", \"Discount Band\", \"Sale Price\", \"Units Sold\", \"Manufacturing Price\"}, D_Produtos_Detalhes, {\"Product\", \"Discount Band\", \"Sale Price\", \"Units Sold\", \"Manufacturing Price\"}, \"PerfilDim\", JoinKind.LeftOuter),",
+                "    PerfilID = Table.ExpandTableColumn(Perfis, \"PerfilDim\", {\"PerfilID\"}),",
+                "    Descontos = Table.NestedJoin(PerfilID, {\"Discount Band\", \"Discounts\"}, D_Descontos, {\"Discount Band\", \"Discounts\"}, \"DescontoDim\", JoinKind.LeftOuter),",
+                "    DescontoID = Table.ExpandTableColumn(Descontos, \"DescontoDim\", {\"DescontoID\"}),",
+                "    Detalhes = Table.NestedJoin(DescontoID, {\"Country\", \"Segment\"}, D_Detalhes, {\"Country\", \"Segment\"}, \"DetalheDim\", JoinKind.LeftOuter),",
+                "    DetalheID = Table.ExpandTableColumn(Detalhes, \"DetalheDim\", {\"DetalheID\"}),",
+                "    Data = Table.RenameColumns(DetalheID, {{\"Date\", \"Data\"}}),",
+                "    Resultado = Table.SelectColumns(Data, {\"VendaID\", \"ProdutoID\", \"PerfilID\", \"DescontoID\", \"DetalheID\", \"Data\", \"Units Sold\", \"Sale Price\", \"Gross Sales\", \"Discounts\", \"Sales\", \"COGS\", \"Profit\"})",
+                "in",
+                "    Resultado"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Vendas líquidas",
+            "expression": "SUM(F_Vendas[Sales])",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Lucro",
+            "expression": "SUM(F_Vendas[Profit])",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Unidades vendidas",
+            "expression": "SUM(F_Vendas[Units Sold])",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Registros de venda",
+            "expression": "COUNTROWS(F_Vendas)",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "D_Calendário",
+        "columns": [
+          {
+            "name": "Data",
+            "dataType": "dateTime",
+            "sourceColumn": "[Data]",
+            "summarizeBy": "none",
+            "formatString": "Short Date",
+            "isKey": true,
+            "type": "calculatedTableColumn"
+          },
+          {
+            "name": "Ano",
+            "dataType": "int64",
+            "sourceColumn": "[Ano]",
+            "summarizeBy": "none",
+            "type": "calculatedTableColumn"
+          },
+          {
+            "name": "Mês número",
+            "dataType": "int64",
+            "sourceColumn": "[Mês número]",
+            "summarizeBy": "none",
+            "isHidden": true,
+            "type": "calculatedTableColumn"
+          },
+          {
+            "name": "Mês",
+            "dataType": "string",
+            "sourceColumn": "[Mês]",
+            "summarizeBy": "none",
+            "sortByColumn": "Mês número",
+            "type": "calculatedTableColumn"
+          },
+          {
+            "name": "Ano-Mês",
+            "dataType": "string",
+            "sourceColumn": "[Ano-Mês]",
+            "summarizeBy": "none",
+            "type": "calculatedTableColumn"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "D_Calendário",
+            "mode": "import",
+            "source": {
+              "type": "calculated",
+              "expression": [
+                "VAR DataInicial = MIN(F_Vendas[Data])",
+                "VAR DataFinal = MAX(F_Vendas[Data])",
+                "RETURN",
+                "    SELECTCOLUMNS(",
+                "        CALENDAR(DATE(YEAR(DataInicial), 1, 1), DATE(YEAR(DataFinal), 12, 31)),",
+                "        \"Data\", [Date],",
+                "        \"Ano\", YEAR([Date]),",
+                "        \"Mês número\", MONTH([Date]),",
+                "        \"Mês\", FORMAT([Date], \"mmmm\", \"pt-BR\"),",
+                "        \"Ano-Mês\", FORMAT([Date], \"yyyy-MM\")",
+                "    )"
+              ]
+            }
+          }
+        ],
+        "dataCategory": "Time"
+      }
+    ],
+    "relationships": [
+      {
+        "name": "8d4ded85-0e38-54b5-bbb8-d6d29ba4bd30",
+        "fromTable": "F_Vendas",
+        "fromColumn": "ProdutoID",
+        "toTable": "D_Produtos",
+        "toColumn": "ProdutoID",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "6b08e351-31eb-5cf5-be40-70a7308897de",
+        "fromTable": "F_Vendas",
+        "fromColumn": "PerfilID",
+        "toTable": "D_Produtos_Detalhes",
+        "toColumn": "PerfilID",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "eee6ca29-f4a3-57d3-8ef3-d4ec8d97dd09",
+        "fromTable": "F_Vendas",
+        "fromColumn": "DescontoID",
+        "toTable": "D_Descontos",
+        "toColumn": "DescontoID",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "c11e483a-ae36-5ff0-92e6-90d59db015bd",
+        "fromTable": "F_Vendas",
+        "fromColumn": "DetalheID",
+        "toTable": "D_Detalhes",
+        "toColumn": "DetalheID",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "ceadf9c4-e5fc-5e15-bc07-1eac61957c1b",
+        "fromTable": "F_Vendas",
+        "fromColumn": "Data",
+        "toTable": "D_Calendário",
+        "toColumn": "Data",
+        "crossFilteringBehavior": "oneDirection"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      }
+    ]
+  }
+}
